@@ -1,21 +1,15 @@
-use fuuin::KvStore;
+use fuuin::{Command, CommandResult, KvStore};
 
-enum Commands {
-    Set { key: String, value: String },
-    Get { key: String },
-    Rm { key: String },
-}
-
-fn parse(parts: Vec<&str>) -> Option<Commands> {
+fn parse(parts: Vec<&str>) -> Option<Command> {
     match parts.as_slice() {
-        ["set", key, value] => Some(Commands::Set {
+        ["set", key, value] => Some(Command::Set {
             key: key.to_string(),
             value: value.to_string(),
         }),
-        ["get", key] => Some(Commands::Get {
+        ["get", key] => Some(Command::Get {
             key: key.to_string(),
         }),
-        ["rm", key] => Some(Commands::Rm {
+        ["rm", key] => Some(Command::Rm {
             key: key.to_string(),
         }),
         _ => None,
@@ -31,19 +25,11 @@ fn main() {
         let parts: Vec<&str> = line.split_whitespace().collect();
 
         match parse(parts) {
-            Some(Commands::Set { key, value }) => {
-                store.set(key, value);
-            }
-            Some(Commands::Get { key }) => {
-                let value = store.get(&key);
-                match value {
-                    Some(value) => println!("Value is: {value}"),
-                    None => println!("Key not in store!"),
-                }
-            }
-            Some(Commands::Rm { key }) => {
-                store.remove(&key);
-            }
+            Some(command) => match store.run(command) {
+                CommandResult::Done => println!("OK"),
+                CommandResult::Found { value } => println!("Value is: {}", value),
+                CommandResult::NotFound => println!("Value is not present in store!"),
+            },
             None => println!("usage: set <key> <value> | get <key> | rm <key>"),
         }
     }
